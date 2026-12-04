@@ -1,0 +1,25 @@
+"""모든 실험을 순서대로 실행한다: uv run python -m experiments.run_all
+
+결과: logs/01~08_*.log, figures/*.png. 전체 약 8분 (Okt 토큰화 캐시가 있으면 조금 빠르다).
+"""
+
+import importlib
+import time
+
+STEPS = [
+    "exp1_preprocess",
+    "exp2_verify_tfidf",
+    "exp3_search",
+    "exp4_classify",
+    "exp5_tokenizer_compare",
+    "exp6_tf_variants",
+    "exp7_bm25",
+    "exp8_inverted_index",
+]
+
+if __name__ == "__main__":
+    for name in STEPS:
+        t0 = time.time()
+        print(f"\n########## {name} ##########", flush=True)
+        importlib.import_module(f"experiments.{name}").main()
+        print(f"[{name}: {time.time() - t0:.0f}초]", flush=True)

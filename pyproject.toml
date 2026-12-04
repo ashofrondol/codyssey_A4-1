@@ -1,0 +1,16 @@
+[project]
+name = "codyssey-a4-1"
+version = "0.1.0"
+description = "NumPy로 직접 구현한 TF-IDF·코사인 유사도·BM25·역색인 문서 검색기와 뉴스 제목 분류 (KLUE YNAT)"
+requires-python = ">=3.10"
+dependencies = [
+    "jdk4py>=11.0",
+    "konlpy>=0.6.0",
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+]
+
+[tool.uv]
+package = false
