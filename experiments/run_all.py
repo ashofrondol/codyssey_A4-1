@@ -1,6 +1,6 @@
 """모든 실험을 순서대로 실행한다: uv run python -m experiments.run_all
 
-결과: logs/01~08_*.log, figures/*.png. 전체 약 8분 (Okt 토큰화 캐시가 있으면 조금 빠르다).
+결과: logs/01~09_*.log, figures/*.png. (exp10 라이브러리 비교는 README 2.9절의 명령으로 따로 실행) 전체 약 8분 (Okt 토큰화 캐시가 있으면 조금 빠르다).
 """
 
 import importlib
@@ -15,6 +15,7 @@ STEPS = [
     "exp6_tf_variants",
     "exp7_bm25",
     "exp8_inverted_index",
+    "exp9_architecture",
 ]
 
 if __name__ == "__main__":
