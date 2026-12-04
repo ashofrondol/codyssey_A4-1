@@ -1,0 +1,30 @@
+입력: Okt 토큰 문서 4,900건, dev 질의 350건
+버전: numpy 2.5.5, scipy 1.18.1, scikit-learn 1.9.1, rank-bm25 0.2.2
+시간: CPU 코어 1개, 5번 중 가장 빠른 값
+
+=== 1. TF-IDF: TfidfNumpy vs sklearn TfidfVectorizer ===
+기본값      : 직접 구현 smooth_idf=True, tf=raw, norm='l2' / sklearn 기본값도 smooth_idf=True, sublinear_tf=False, norm='l2' (같다)
+결과 차이   : 최대 2.22e-16, 어휘 순서 일치 True
+저장 방식   : 직접 구현 밀집 (4900, 9623) float64 = 377.2 MB / sklearn 희소 CSR, 0이 아닌 칸 36,518개 = 0.46 MB (824분의 1)
+fit_transform 시간: 직접 구현 1587.9 ms / sklearn 39.4 ms (sklearn이 40.3배 빠름)
+
+=== 2. 질의 350건 검색: 직접 구현 코사인(밀집) vs sklearn cosine_similarity(희소) ===
+점수 최대 차이 2.22e-16, Top 5 일치 350/350
+질의 하나당 시간: 직접 구현 17.377 ms / sklearn 한 건씩 1.635 ms / sklearn 350건 한 번에 0.011 ms
+→ 직접 구현은 질의마다 4,900 × 9,623 칸을 모두 곱한다. sklearn은 희소 행렬이라 0이 아닌 칸만 곱한다.
+
+=== 3. 역색인: 직접 구현(dict + 반복문) vs scipy.sparse CSC 열 꺼내기 ===
+두 방식 점수 최대 차이 0.00e+00, 전체 스캔 코사인과 Top 5 일치 350/350
+질의 하나당 시간: 직접 구현 역색인 0.123 ms / scipy CSC 0.228 ms
+→ CSC(열 압축) 행렬은 '단어(열) → 그 단어가 있는 문서 번호와 값' 배열이라 구조가 역색인과 같다.
+
+=== 4. BM25: 직접 구현(Lucene식 IDF) vs rank_bm25.BM25Okapi ===
+기본값: 직접 구현 k1=1.5, b=0.75 / rank_bm25 BM25Okapi 기본값도 k1=1.5, b=0.75, epsilon=0.25
+점수 최대 차이 9.801, Top 5 일치 325/350
+IDF 식: 직접 구현 ln((N - df + 0.5)/(df + 0.5) + 1), rank_bm25 ln((N - df + 0.5)/(df + 0.5))
+  rank_bm25의 idf와 ln((N - df + 0.5)/(df + 0.5)) 최대 차이 0.00e+00 (df가 N/2보다 큰 단어가 없어 epsilon 보정은 일어나지 않음, 최대 df 191)
+  예) '북한' df=191: 직접 구현 3.2423, rank_bm25 3.2024
+질의 안에 같은 단어가 두 번 이상 나오는 질의: 27건 (rank_bm25는 그 단어를 두 번 더한다)
+직접 구현에 rank_bm25의 IDF와 '중복 단어도 더하기'를 넣으면: 점수 최대 차이 7.11e-15, Top 5 일치 350/350 → 나머지 식은 같다
+색인 만들기: 직접 구현 365.2 ms / rank_bm25 20.6 ms
+질의 하나당 시간: 직접 구현 0.600 ms / rank_bm25 6.246 ms (rank_bm25는 질의 단어마다 Python으로 문서 4,900개를 돈다)
