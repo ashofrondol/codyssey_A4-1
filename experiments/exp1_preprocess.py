@@ -7,6 +7,7 @@
 """
 
 import re
+import time
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -80,7 +81,9 @@ def main():
 
     log("\n=== 5. 불용어 선정 근거: 불용어 제거 전 문서 빈도(df) 상위 40개 ===")
     log("엔트로피: 0 = 한 카테고리에만 나옴, 1 = 7개 카테고리에 똑같이 나옴")
+    t0 = time.perf_counter()
     raw_toks = [tokenize_okt(t, remove_stopwords=False) for t in df["text"]]
+    okt_ms = (time.perf_counter() - t0) / len(df) * 1000
     dfreq = Counter(t for d in raw_toks for t in set(d))
     by_cat = defaultdict(Counter)
     for d, lab in zip(raw_toks, df["label"]):
@@ -95,6 +98,10 @@ def main():
     removed = sum(len(a) - len(b) for a, b in zip(raw_toks, toks))
     total = sum(len(a) for a in raw_toks)
     log(f"\n불용어 {len(STOPWORDS)}개로 지운 토큰: {removed:,} / {total:,} ({removed / total:.1%})")
+    log("\n=== 6. Okt 토큰화 속도 ===")
+    log(f"위 5절에서 제목 {len(df):,}건을 Okt로 다시 토큰화한 시간: 1건에 평균 {okt_ms:.2f} ms "
+        f"(Okt 첫 호출의 Java 준비 시간은 3절에서 이미 지나감, 한 건씩 차례로)")
+    log(f"→ 같은 속도라면 100만 건은 약 {okt_ms * 1e6 / 1000 / 60:.0f}분")
     log(f"[logs/01_preprocess.log 저장]")
     log.close()
 
