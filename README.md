@@ -39,6 +39,16 @@
   - [3.5 다시 만든다면: 개선점과 검색 품질 측정](#35-다시-만든다면-개선점과-검색-품질-측정)
   - [3.6 후속 학습 방향](#36-후속-학습-방향)
 - [명세에서 확인할 점](#명세에서-확인할-점)
+- [관련 논문](#관련-논문)
+  - [원 논문에서: Luhn (1957, 1958), 단어 빈도와 중요도](#원-논문에서-luhn-1957-1958-단어-빈도와-중요도)
+  - [원 논문에서: Spärck Jones (1972), IDF](#원-논문에서-spärck-jones-1972-idf)
+  - [원 논문에서: Salton, Wong & Yang (1975), 벡터 공간 모델](#원-논문에서-salton-wong--yang-1975-벡터-공간-모델)
+  - [원 논문에서: Salton & Buckley (1988), TF 변형과 길이 정규화](#원-논문에서-salton--buckley-1988-tf-변형과-길이-정규화)
+  - [원 논문에서: Robertson & Zaragoza (2009), BM25](#원-논문에서-robertson--zaragoza-2009-bm25)
+  - [원 논문에서: Manning, Raghavan & Schütze (2008), 역색인과 BoW](#원-논문에서-manning-raghavan--schütze-2008-역색인과-bow)
+  - [원 논문에서: Park 외 (2021), KLUE YNAT](#원-논문에서-park-외-2021-klue-ynat)
+  - [원 논문에서: Park & Cho (2014), KoNLPy](#원-논문에서-park--cho-2014-konlpy)
+  - [원문을 확인하지 못한 논문](#원문을-확인하지-못한-논문)
 - [참고 자료](#참고-자료)
 
 ## 결과 요약
@@ -261,6 +271,7 @@ N은 전체 문서 수, df(t)는 단어 t가 나온 문서 수다.
 - **IDF에 로그를 쓰는 이유**: N/df를 그대로 쓰면 1개 문서에만 나온 단어가 10개 문서에 나온 단어보다 10배 무거워진다. 한 번 나온 단어는 오타나 우연인 경우가 많아 이런 차이는 지나치다. 로그는 "드물수록 크다"는 순서를 지키면서 차이를 완만하게 만든다(N=1,000일 때 N/df: 1000, 100 → ln: 6.91, 4.61). 숫자 예시는 [STUDY.md 6절](STUDY.md#6-idf-전체에서-얼마나-드문가).
 - **smooth의 +1**: 모든 단어가 한 번씩 나오는 가상의 문서를 더한 것이다. df=0이어도 0으로 나누지 않는다.
 - **끝의 +1**: 모든 문서에 나오는 단어는 ln(N/N)=0이 되어 사라지는데, +1로 최소 가중치를 남긴다.
+- **원전**: IDF는 Spärck Jones(1972), TF × IDF와 코사인은 Salton, Wong & Yang(1975)에서 왔다. 1972년 식에도 끝의 +1이 있다. 원문 발췌와 이 데이터에 넣어 본 값은 [관련 논문](#원-논문에서-spärck-jones-1972-idf).
 
 **행렬 shape이 (문서 수, 어휘 크기)인 이유**: 행 하나 = 문서 하나, 열 하나 = 어휘의 단어 하나다. 모든 문서를 같은 길이의 벡터로 비교하려면 어휘 전체를 칸으로 써야 하고, 문서에 없는 단어 칸은 0이다. 이 실험은 **(4900, 9623)** 이다.
 
@@ -593,7 +604,7 @@ $$\text{BM25}(q,d) = \sum_{t \in q} \ln\left(\frac{N - \text{df}(t) + 0.5}{\text
 
 ![BM25 그리드](figures/bm25_grid.png)
 
-k1, b를 바꿔도 P@5는 0.506~0.519 사이다. BM25의 장점인 TF 포화와 길이 보정이 **짧은 제목에서는 할 일이 적다**(TF가 거의 1, 문서 길이 1~14토큰). 그래도 BM25가 조금 높게 나온 것은 "질의 단어를 여러 개 포함한 문서"를 "한 단어를 반복한 문서"보다 우대하기 때문이다. 다만 0.006 차이는 질의 350건 × 5칸 = 1,750칸 중 약 11칸이라 우연과 구분하기 어렵다. 그리드의 최고값(k1=2.0, b=0.25 → 0.5194)은 평가 질의로 고른 값이라 낙관적인 추정이다.
+k1, b를 바꿔도 P@5는 0.506~0.519 사이다. BM25의 장점인 TF 포화와 길이 보정이 **짧은 제목에서는 할 일이 적다**(TF가 거의 1, 문서 길이 1~14토큰). 그래도 BM25가 조금 높게 나온 것은 "질의 단어를 여러 개 포함한 문서"를 "한 단어를 반복한 문서"보다 우대하기 때문이다. 다만 0.006 차이는 질의 350건 × 5칸 = 1,750칸 중 약 11칸이라 우연과 구분하기 어렵다. 그리드의 최고값(k1=2.0, b=0.25 → 0.5194)은 평가 질의로 고른 값이라 낙관적인 추정이다. 기본값 k1=1.5, b=0.75는 원 논문 저자들이 "많은 경우 무난하다"고 한 범위(0.5 < b < 0.8, 1.2 < k1 < 2) 안이다([관련 논문](#원-논문에서-robertson--zaragoza-2009-bm25)).
 
 ### 2.8 보너스 3: 역색인
 
@@ -831,6 +842,126 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 | 명세의 NSMC 로드 예시 | `pd.read_csv('ratings_train.txt', sep='    ')` | NSMC는 탭 구분 파일이라 `sep='\t'`가 맞다. 이 저장소는 NSMC 대신 YNAT를 썼다 |
 | sklearn 검증의 토큰 입력 | sklearn은 자체 토크나이저가 있다 | 같은 토큰을 넣어야 TF-IDF 공식만 비교할 수 있으므로 `analyzer=identity`로 직접 만든 토큰 리스트를 넣었다 |
 
+## 관련 논문
+
+이 저장소가 쓴 방법의 원전이다. 원문 PDF를 내려받아 텍스트를 뽑은 뒤 아래 인용문이 원문에 있는지 직접 확인했다(줄바꿈 하이픈과 띄어쓰기만 정리, 긴 문장은 "…"로 줄임). 따옴표 안은 원문, 괄호 안은 위치다. 원문을 구하지 못한 논문은 인용 없이 서지 정보와 요약만 적었다. 개념을 처음부터 숫자로 설명한 내용은 [STUDY.md](STUDY.md)에 있다.
+
+| 방법 | 코드 | 원전 | 원문 확인 |
+|---|---|---|---|
+| 단어 빈도 = 중요도, 흔한 말 제거 | `count_matrix`, `STOPWORDS` | Luhn 1957, 1958 | 확인 |
+| IDF | `compute_idf` | Spärck Jones 1972 | 확인 |
+| 벡터 공간 모델, TF×IDF, 코사인 | `TfidfNumpy`, `cosine_similarity` | Salton, Wong & Yang 1975 | 확인 |
+| TF 변형, 길이 정규화 | `tf_weight`, `normalize` (보너스 1) | Salton & Buckley 1988 | 확인 |
+| BM25 | `BM25` (보너스 2) | Robertson & Zaragoza 2009 | 확인 |
+| 역색인, 희소 행렬, BoW, 정밀도·재현율 | `InvertedIndex` (보너스 3) | Manning, Raghavan & Schütze 2008 | 1, 6장만 확인 |
+| 데이터 (YNAT) | `load_ynat` | Park 외 2021 (KLUE) | 확인 |
+| 형태소 분석 (Okt) | `tokenize_okt` | Park & Cho 2014 (KoNLPy) | 확인 |
+| 로지스틱 회귀 | `LogisticRegression` | Cox 1958 | 못 함 |
+
+### 원 논문에서: Luhn (1957, 1958), 단어 빈도와 중요도
+
+**H. P. Luhn, "A Statistical Approach to Mechanized Encoding and Searching of Literary Information," IBM Journal of Research and Development, 1(4), pp. 309–317, 1957.** (확인한 사본: [Stanford 강의 자료](https://linguist289.stanford.edu/luhn57.pdf))
+
+> "the more frequently a notion … occur, the more importance the author attaches to them" (p.315)
+
+→ TF의 출발점이다. 글쓴이는 중요한 개념을 여러 번 쓴다는 생각이다. 이 저장소의 제목은 너무 짧아서 이 신호가 거의 없다. TF-IDF 행렬에서 0이 아닌 칸의 98.95%가 count = 1이다([2.6](#26-보너스-1-tf-변형-비교)). Luhn이 상정한 긴 글과 다르다.
+
+**H. P. Luhn, "The Automatic Creation of Literature Abstracts," IBM Journal of Research and Development, 2(2), pp. 159–165, 1958.** (확인한 사본: [UC Berkeley 강의 자료](https://courses.ischool.berkeley.edu/i256/f06/papers/luhn58.pdf))
+
+> "too common to have the type of significance being sought would constitute "noise"" (p.160)
+
+→ 불용어 목록의 원형이다. 같은 쪽에서 Luhn은 흔한 말을 "저장해 둔 흔한 단어 목록"과 비교해 지우거나 빈도 상한선을 두자고 했고, "differ, different, difference"처럼 형태만 다른 말은 같은 단어로 보자고 했다. 이 저장소의 ⑨ 불용어 92개(토큰의 7.4% 제거)와 Okt의 원형 복원(`stem=True`, "발사했다" → "발사하다")이 이 두 생각에 해당한다([1.1](#11-전처리-파이프라인과-설계-근거)). Luhn은 빈도로 상한선을 정했고, 이 저장소는 카테고리 엔트로피로 골랐다.
+
+### 원 논문에서: Spärck Jones (1972), IDF
+
+**K. Spärck Jones, "A Statistical Interpretation of Term Specificity and Its Application in Retrieval," Journal of Documentation, 28(1), pp. 11–21, 1972.** (확인한 사본: [City, University of London에 있는 2004년 재수록본](https://www.staff.city.ac.uk/~sb317/idfpapers/ksj_orig.pdf). 쪽 번호가 없어 절 이름으로 위치를 적었다)
+
+> "matches on less frequent, more specific, terms are of greater value" (초록)
+
+→ IDF의 생각 그 자체다. 흔한 단어가 겹치는 것보다 드문 단어가 겹치는 것이 더 큰 증거다.
+
+"Weighting by specificity" 절에서 제안한 가중치는 f(N) − f(n) + 1이다. f(n)은 "2를 몇 번 곱해야 n 이상이 되는가"(2^(m−1) < n ≤ 2^m인 m)이므로 log₂(N/n) + 1을 정수로 어림한 값이다. 이 저장소의 ln((1+N)/(1+df)) + 1과 모양이 같고, **끝의 +1도 이미 들어 있다**. 4,900건에 직접 넣어 보면
+
+| 단어 | df | Spärck Jones 가중치 f(4900) − f(df) + 1 | 이 저장소의 IDF |
+|---|---|---|---|
+| 북한 | 191 | 13 − 8 + 1 = **6** | 4.2397 |
+| 미사일 | 19 | 13 − 5 + 1 = **9** | 6.5015 |
+| 발사 | 21 | 13 − 5 + 1 = **9** | 6.4062 |
+
+밑이 2와 e로 달라 숫자 크기는 다르지만, 흔한 "북한"과 드문 "미사일"의 비율은 9/6 = 1.5와 6.50/4.24 = 1.53으로 거의 같다. 이 논문은 df만 쓴다. 원래 자료가 "단어가 있다/없다"만 적힌 색인어 목록이었기 때문이다(2004년 저자 회고).
+
+### 원 논문에서: Salton, Wong & Yang (1975), 벡터 공간 모델
+
+**G. Salton, A. Wong, C. S. Yang, "A Vector Space Model for Automatic Indexing," Communications of the ACM, 18(11), pp. 613–620, 1975.** (확인한 사본: [York University 강의 자료](https://wiki.eecs.yorku.ca/course_archive/2010-11/F/6390/_media/p613-salton.pdf))
+
+> "an inverse function of the angle between the corresponding vector pairs" (p.613)
+
+→ 문서를 "단어 수만큼의 칸을 가진 벡터"로 놓고, 두 벡터 사이의 **각도**로 비슷함을 잰다. 같은 쪽에서 모든 벡터의 길이를 1로 맞춘다고 했다. 이 저장소의 L2 정규화 + 코사인([1.3](#13-검색-시스템))이 이 구조다.
+
+> "high frequency in individual documents, but … relatively rare in the collection as a whole" (p.615)
+
+→ TF × IDF가 큰 점수를 주는 단어의 조건이다. 같은 쪽의 IDF 식은 ⌈log₂ n⌉ − ⌈log₂ d_k⌉ + 1로 Spärck Jones와 같다. 논문은 앞선 실험에서 TF × IDF가 TF만 쓸 때보다 정밀도를 평균 약 14% 올렸다고 적었다.
+
+### 원 논문에서: Salton & Buckley (1988), TF 변형과 길이 정규화
+
+**G. Salton, C. Buckley, "Term-Weighting Approaches in Automatic Text Retrieval," Information Processing & Management, 24(5), pp. 513–523, 1988.** (확인한 사본: [UNESP 강의 자료](https://www.marilia.unesp.br/Home/Instituicao/Docentes/EdbertoFerneda/MRI%2004%20-%20Salton,%20G;%20Buckley,%20C%20-%201988.pdf))
+
+> "Normally, all relevant documents should be treated as equally important for retrieval purposes." (p.517)
+
+→ 길이 정규화의 이유. 긴 문서는 단어가 많아 질의와 우연히 겹칠 기회가 많다. 그래서 문서 벡터의 길이를 맞춘다. 표 1(p.518)의 TF 성분 b(나오면 1), t(원래 횟수), n(0.5 + 0.5 × tf / 최대 tf)이 이 저장소의 binary, raw, double이다.
+
+> "For short document vectors … use fully weighted terms: first component b = 1." (p.521)
+
+→ 짧은 문서에서는 "나왔는지만 보는" binary로 충분하다는 권고다. 이 저장소의 제목(평균 7.5토큰)에서도 binary 정확도 0.7755와 raw 0.7765가 980건 중 1건 차이였다([2.6](#26-보너스-1-tf-변형-비교)). 같은 쪽의 "Query normalization does not affect query-document ranking"은 질의 벡터를 정규화해도 순위가 그대로라는 뜻이다. 질의 길이는 모든 문서에 똑같이 나누는 수이기 때문이다.
+
+### 원 논문에서: Robertson & Zaragoza (2009), BM25
+
+**S. Robertson, H. Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond," Foundations and Trends in Information Retrieval, 3(4), pp. 333–389, 2009.** (확인한 사본: [저자(Robertson) 공개본](https://staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf))
+
+> "any one term's contribution to the document score cannot exceed a saturation point" (p.356, 3.4.2절)
+
+→ TF 포화다. 같은 단어가 아무리 많이 나와도 점수가 k1 + 1배를 넘지 않는다([STUDY 13절](STUDY.md#13-보너스-개념-tf-변형-bm25-역색인)의 표). p.360에서는 1 + log tf도 비슷한 곡선이지만 상한이 없다고 비교한다. 이 저장소에서 BM25가 "인공지능 반도체 개발"에서 "반도체"를 두 번 쓴 문서보다 질의 단어 세 개를 모두 가진 문서를 올린 것이 이 성질이다([2.7](#27-보너스-2-bm25)).
+
+> "values such as 0.5 < b < 0.8 and 1.2 < k1 < 2 are reasonably good in many circumstances" (pp.360–361, 3.5절)
+
+→ 이 저장소의 k1 = 1.5, b = 0.75는 이 범위 안이다. 같은 절은 최적값이 문서 종류에 따라 달라진다고도 적었다. 이 저장소의 그리드에서 P@5가 0.506~0.519로 거의 움직이지 않은 것은 제목이 짧고(TF가 거의 1, 길이 1~14토큰) 포화와 길이 보정이 할 일이 적기 때문이다. 길이 보정 b는 "같은 말을 길게 쓰는 경우"와 "다룬 내용이 많아 긴 경우"를 반반 섞어 보자는 절충이다(p.359).
+
+### 원 논문에서: Manning, Raghavan & Schütze (2008), 역색인과 BoW
+
+**C. D. Manning, P. Raghavan, H. Schütze, *Introduction to Information Retrieval*, Cambridge University Press, 2008.** (확인한 부분: 저자 공개 온라인판(2009) 1장, 6장 PDF. Stanford 서버에 접속되지 않아 Internet Archive에 보관된 같은 파일로 읽었다. 8장 평가는 내려받지 못해 확인하지 못했다)
+
+> "the matrix is extremely sparse, that is, it has few non-zero entries" (p.6, 1.1절)
+
+→ 책의 예(문서 100만 건 × 단어 50만 개)는 칸의 99.8% 이상이 0이다. 이 저장소의 (4900, 9623) TF-IDF 행렬은 0이 아닌 칸이 36,518개(0.077%)뿐이다. 밀집 배열로 377.2MB, 희소 CSR로 0.46MB다([2.9](#29-실제-프레임워크와-비교)). 0이 아닌 칸만 단어별로 적은 것이 역색인이고, 그래서 N = 8,000에서 곱셈 수가 552,454분의 1로 줄었다([2.8](#28-보너스-3-역색인)). 같은 쪽 바로 앞(p.5)에 정밀도와 재현율의 정의가 있다.
+
+> "the exact ordering of the terms in a document is ignored" (p.117, 6.2절)
+
+→ BoW의 정의. 책도 "Mary is quicker than John"과 "John is quicker than Mary"가 같은 벡터라는 예를 든다. [3.2](#32-bow-한계-분석)의 "고양이가 쥐를 잡았다" 코사인 1.000과 같은 현상이다. 코사인을 쓰는 이유도 같은 장(p.121, 6.3.1절)에서 문서 길이의 효과를 없애기 위해서라고 설명한다.
+
+### 원 논문에서: Park 외 (2021), KLUE YNAT
+
+**S. Park et al., "KLUE: Korean Language Understanding Evaluation," NeurIPS Datasets and Benchmarks, 2021. [arXiv:2105.09680](https://arxiv.org/abs/2105.09680)** (3.1절 YNAT)
+
+> "the topic of the headline may be different from the original news section of the article" (p.13, 3.1.1절)
+
+→ 그래서 YNAT의 label은 언론사 섹션이 아니라 라벨러 3명이 제목만 보고 다시 붙인 값이다. 세 명이 모두 같은 주제를 고른 제목은 60.5%였고(p.14), 둘 이상이 일치한 것만 남겼다. [3.1](#31-오분류-원인-분석)에서 label이 언론사 분류와 다른 186건의 오분류율이 54.3%로 높았던 것은 이 "사람끼리도 갈리는" 문서들이다.
+
+> "we also include headlines containing terms that have not appeared in the train set" (p.14)
+
+→ dev·test에는 2020년 이후 기사와 train에 없던 단어가 든 제목을 일부러 넣었다. 이 저장소의 검색 질의는 dev에서 뽑았다. 같은 train에서 나눈 Test는 토큰의 15.8%가 어휘 밖인데 질의는 22.7%였다([2.5](#25-형태소-분석-vs-공백-토큰화)). 이 설계가 그 차이의 한 원인으로 보인다. 평가 지표는 주제마다 똑같이 무게를 주는 macro F1이다(3.1.2절). 이 저장소가 F1(macro)을 보고한 이유와 같다.
+
+### 원 논문에서: Park & Cho (2014), KoNLPy
+
+**박은정, 조성준, "KoNLPy: 쉽고 간결한 한국어 정보처리 파이썬 패키지," 제26회 한글 및 한국어 정보처리 학술대회 논문집, pp. 133–136, 2014.** (확인한 사본: [KoreaScience](https://www.koreascience.kr/article/CFKO201408355727285.pdf))
+
+> "모두 동일한 형태의 입력을 받아 동일한 형태의 출력을 받을 수 있도록 통일된 인터페이스를 사용한다" (p.135, 4.2절)
+
+→ 형태소 분석기를 바꿔 끼워도 `pos()`가 같은 모양(단어, 품사) 목록을 돌려준다. 이 저장소가 토크나이저를 `TOKENIZERS = {"okt": ..., "whitespace": ...}`에 두고 이름으로 바꿔 쓰게 한 것도 같은 생각이다([1.5](#15-모듈을-나눈-이유와-다른-데이터셋-적용)). 2014년 논문의 0.3.3판에는 꼬꼬마, 한나눔, MeCab-ko만 있고 Okt는 없다. Okt는 나중에 추가된 Open Korean Text의 래퍼다(설치한 KoNLPy의 `Okt` 설명 기준, 이전 이름 `Twitter`). 결론(p.136)은 사용자 사전을 추가하는 모듈을 앞으로의 과제로 꼽았다. 이 저장소가 Okt 오분석("삼/성+전자")을 `USER_SPLIT`으로 손으로 고친 것이 그 빈자리다.
+
+### 원문을 확인하지 못한 논문
+
+- D. R. Cox, "The Regression Analysis of Binary Sequences," Journal of the Royal Statistical Society, Series B, 20(2), pp. 215–242(토론 포함), 1958. — 결과가 0/1인 사건의 확률을 여러 변수의 가중합으로 설명하는 로지스틱 회귀의 고전으로 널리 인용된다. 0/1 두 가지를 7개 카테고리로 늘린 것이 이 저장소의 softmax 로지스틱 회귀다([1.6](#분류-한-번의-실제-계산-로지스틱-회귀)). 무료 원문을 찾지 못했다.
+
 ## 참고 자료
 
 - 과제 명세: [docs/A4-1.pdf](docs/A4-1.pdf)
@@ -839,3 +970,5 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 - scikit-learn `TfidfVectorizer` 문서: https://scikit-learn.org/stable/modules/feature_extraction.html#tfidf-term-weighting
 - Robertson, S. & Zaragoza, H. (2009). *The Probabilistic Relevance Framework: BM25 and Beyond*.
 - Manning, C. D., Raghavan, P., & Schütze, H. (2008). *Introduction to Information Retrieval*. 1장(역색인), 6장(TF-IDF, 코사인), 8장(검색 평가)
+- 원전 논문 목록과 발췌: [관련 논문](#관련-논문) (Luhn 1957·1958, Spärck Jones 1972, Salton·Wong·Yang 1975, Salton·Buckley 1988, Robertson·Zaragoza 2009, KLUE 2021, KoNLPy 2014, Cox 1958)
+- 논문 사본: [Luhn 1957](https://linguist289.stanford.edu/luhn57.pdf), [Luhn 1958](https://courses.ischool.berkeley.edu/i256/f06/papers/luhn58.pdf), [Spärck Jones 1972](https://www.staff.city.ac.uk/~sb317/idfpapers/ksj_orig.pdf), [Salton·Wong·Yang 1975](https://wiki.eecs.yorku.ca/course_archive/2010-11/F/6390/_media/p613-salton.pdf), [Salton·Buckley 1988](https://www.marilia.unesp.br/Home/Instituicao/Docentes/EdbertoFerneda/MRI%2004%20-%20Salton,%20G;%20Buckley,%20C%20-%201988.pdf), [Robertson·Zaragoza 2009](https://staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf), [KLUE (arXiv)](https://arxiv.org/abs/2105.09680), [KoNLPy 2014](https://www.koreascience.kr/article/CFKO201408355727285.pdf), [IR 교과서 온라인판](https://nlp.stanford.edu/IR-book/)
