@@ -11,6 +11,7 @@ data/cache/에 저장하므로 두 번째부터 빨라진다.
 """
 
 import argparse
+import sys
 
 import numpy as np
 
@@ -53,7 +54,13 @@ def main():
     if args.index and args.method == "bm25":
         p.error("--index는 tfidf 방법에만 쓴다 (BM25는 역색인을 쓰지 않는다)")
 
-    engine, label_of = build_engine(args)
+    try:
+        engine, label_of = build_engine(args)
+    except (FileNotFoundError, KeyError, ValueError) as e:
+        # 데이터가 아직 없거나(git clone 직후), CSV 경로·열 이름이 틀린 경우: traceback 대신 이유만 보여 준다
+        msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
+        print(f"오류: {msg}", file=sys.stderr)
+        sys.exit(1)
     q_tokens = engine.tokenize(args.query)
     print(f'Query: "{args.query}"  → 토큰 {q_tokens}')
     print(f"색인: {len(engine.ids):,}건, 어휘 {len(engine.vectorizer.vocab_):,}개, 방법: {args.method}")
@@ -61,7 +68,8 @@ def main():
     if not results:
         print("결과 없음: 검색어의 단어가 색인 어휘에 하나도 없다.")
         return
-    print(f"Top {args.topk} 결과:")
+    more = f" (겹치는 단어가 있는 문서가 {len(results)}개뿐)" if len(results) < args.topk else ""
+    print(f"Top {len(results)} 결과:{more}")
     for rank, (score, doc_id, snip) in enumerate(results, 1):
         print(f"{rank}. [{score:.3f}] {doc_id} ({label_of[doc_id]}) \"{snip}\"")
 

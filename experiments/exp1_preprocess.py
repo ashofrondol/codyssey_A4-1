@@ -17,6 +17,15 @@ from src.preprocess import STOPWORDS, clean, tokenize_okt, tokenize_whitespace
 from src.utils import Logger
 
 
+
+def eu_ro(word: str) -> str:
+    """조사 '으로/로': 마지막 글자에 받침이 있으면 '으로', 없거나 받침이 ㄹ이면 '로'."""
+    code = ord(word[-1]) - 0xAC00
+    if not 0 <= code < 11172:
+        return "로"
+    final = code % 28
+    return "으로" if final not in (0, 8) else "로"
+
 def category_entropy(counter: Counter, n_classes: int) -> float:
     """카테고리 분포의 정규화 엔트로피 (0 = 한 카테고리에만 나옴, 1 = 모든 카테고리에 똑같이 나옴)."""
     p = np.array(list(counter.values()), dtype=float)
@@ -77,7 +86,7 @@ def main():
     ws_vocab = {t for d in ws_toks for t in d}
     for stem in ["북한", "삼성전자", "트럼프"]:
         forms = sorted(t for t in ws_vocab if t.startswith(stem))
-        log(f"공백 토큰화에서 '{stem}'로 시작하는 서로 다른 토큰 {len(forms)}개: {forms[:12]}")
+        log(f"공백 토큰화에서 '{stem}'{eu_ro(stem)} 시작하는 서로 다른 토큰 {len(forms)}개: {forms}")
 
     log("\n=== 5. 불용어 선정 근거: 불용어 제거 전 문서 빈도(df) 상위 40개 ===")
     log("엔트로피: 0 = 한 카테고리에만 나옴, 1 = 7개 카테고리에 똑같이 나옴")

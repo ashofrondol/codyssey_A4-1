@@ -10,6 +10,9 @@ FIG_DIR = os.path.join(ROOT, "figures")
 
 SEED = 42
 
+# 그림에 쓸 한글 글꼴 후보 (앞에서부터 설치된 것을 쓴다)
+KOREAN_FONTS = ["AppleGothic", "Malgun Gothic", "NanumGothic", "NanumBarunGothic", "Noto Sans CJK KR"]
+
 
 class Logger:
     """log("...")는 화면에 출력하고 logs/<이름>에도 같은 줄을 쓴다."""
@@ -29,14 +32,28 @@ class Logger:
 
 
 def setup_matplotlib():
-    """한글 글꼴(AppleGothic)을 쓰고, 그림 저장 폴더를 만든다."""
+    """한글 글꼴을 쓰고, 그림 저장 폴더를 만든다.
+
+    글꼴은 설치된 것 중 KOREAN_FONTS 순서로 첫 번째를 쓴다 (macOS AppleGothic, Windows 맑은 고딕,
+    Linux 나눔고딕 등). 하나도 없으면 한글이 네모로 나오므로 경고를 낸다.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    plt.rcParams["font.family"] = "AppleGothic"
-    # 수식 마이너스(U+2212)는 AppleGothic에 없어서 깨진다. 일반 하이픈을 쓴다.
+    from matplotlib import font_manager
+
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    font = next((f for f in KOREAN_FONTS if f in installed), None)
+    if font is None:
+        import warnings
+
+        warnings.warn(f"한글 글꼴({', '.join(KOREAN_FONTS)})이 없어 그림의 한글이 깨질 수 있다. "
+                      "Linux라면 fonts-nanum을 설치한다.")
+    else:
+        plt.rcParams["font.family"] = font
+    # 수식 마이너스(U+2212)는 AppleGothic 등 한글 글꼴에 없어서 깨진다. 일반 하이픈을 쓴다.
     plt.rcParams["axes.unicode_minus"] = False
     os.makedirs(FIG_DIR, exist_ok=True)
     return plt

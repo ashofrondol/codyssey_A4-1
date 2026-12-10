@@ -31,7 +31,7 @@ def load_ynat(split: str) -> pd.DataFrame:
     path = os.path.join(YNAT_DIR, YNAT_FILES[split])
     if not os.path.exists(path):
         raise FileNotFoundError(
-            f"{path}가 없다. README의 '데이터 준비'대로 내려받는다:\n"
+            f"데이터 파일이 없다: {path}\nREADME '설치와 실행'의 데이터 내려받기 명령으로 받는다:\n"
             f"  curl -L -o {path} {YNAT_URL}{YNAT_FILES[split]}"
         )
     with open(path, encoding="utf-8") as f:

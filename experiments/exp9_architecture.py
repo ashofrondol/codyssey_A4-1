@@ -19,6 +19,11 @@ from src.utils import FIG_DIR, Logger, setup_matplotlib
 QUERY = "북한 미사일 발사"
 
 
+def short(text: str, n: int) -> str:
+    """그림에 넣을 제목을 n글자로 자르고, 잘렸으면 '…'를 붙인다."""
+    return text if len(text) <= n else text[:n] + "…"
+
+
 def pick_docs(engine, toks):
     """설명용 문서 4건: 질의 결과 1·2위, '북한'만 겹치는 문서, '발사'만 겹치는 문서 (말뭉치 앞에서부터 첫 번째)."""
     top = list(engine.search_indices(QUERY, 2))
@@ -113,7 +118,7 @@ def draw_search(plt, engine, df, toks, docs, log):
     ax = fig.add_subplot(gs[0, :])
     im = ax.imshow(M, cmap="Blues", aspect="auto", vmin=0, vmax=max(0.9, M.max()))
     ax.set_xticks(range(len(words)), words, rotation=60, ha="right", fontsize=10)
-    labels = [f"D{k + 1} {df['text'][d][:18]}" for k, d in enumerate(docs)]
+    labels = [f"D{k + 1} {short(df['text'][d], 16)}" for k, d in enumerate(docs)]
     ax.set_yticks(range(len(docs)), labels, fontsize=10)
     for i in range(M.shape[0]):
         for j in range(M.shape[1]):
@@ -265,7 +270,7 @@ def draw_logreg(plt, res, df, toks, log):
     fig.tight_layout()
     fig.savefig(f"{FIG_DIR}/logreg_top_words.png", dpi=120)
     plt.close(fig)
-    return {"cls_pred": classes[int(z.argmax())], "cls_prob": float(p.max()), "cls_text": df["text"][d][:12] + "…"}
+    return {"cls_pred": classes[int(z.argmax())], "cls_prob": float(p.max()), "cls_text": short(df["text"][d], 12)}
 
 
 def main():
@@ -292,10 +297,10 @@ def main():
     top = docs[0]
     info = {
         "n_docs": len(df), "V": len(vec.vocab_), "V_train": len(res.vectorizer.vocab_),
-        "raw": df["text"][top][:16], "tokens": str(toks[top][:4])[:-1] + ", …]",
+        "raw": short(df["text"][top], 14), "tokens": str(toks[top][:4])[:-1] + ", …]",
         "idf_text": "\n".join(f"{w}: idf {vec.idf_[vec.vocab_[w]]:.2f}" for w in q_toks),
         "nnz_ratio": nnz / X.size * 100, "nnz_per_doc": nnz / len(df),
-        "top_score": float(engine.scores(QUERY)[top]), "top_text": df["text"][top][:10] + "…",
+        "top_score": float(engine.scores(QUERY)[top]), "top_text": short(df["text"][top], 10),
         "post_lens": post_lens, "touched": sum(post_lens), "full_ops": X.shape[0] * X.shape[1],
         **cls_info,
     }
