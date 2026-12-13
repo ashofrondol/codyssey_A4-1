@@ -48,7 +48,13 @@
   - [원 논문에서: Manning, Raghavan & Schütze (2008), 역색인과 BoW](#원-논문에서-manning-raghavan--schütze-2008-역색인과-bow)
   - [원 논문에서: Park 외 (2021), KLUE YNAT](#원-논문에서-park-외-2021-klue-ynat)
   - [원 논문에서: Park & Cho (2014), KoNLPy](#원-논문에서-park--cho-2014-konlpy)
+  - [원 논문에서: Joachims (1998)와 Fan 외 (2008), 선형 SVM](#원-논문에서-joachims-1998와-fan-외-2008-선형-svm)
+  - [원 논문에서: Järvelin & Kekäläinen (2002), nDCG](#원-논문에서-järvelin--kekäläinen-2002-ndcg)
   - [원문을 확인하지 못한 논문](#원문을-확인하지-못한-논문)
+- [텍스트 검색과 분류의 계보: 이 과제의 방법은 어디쯤인가](#텍스트-검색과-분류의-계보-이-과제의-방법은-어디쯤인가)
+  - [계보 1. 갈래마다 무엇이 바뀌었나](#계보-1-갈래마다-무엇이-바뀌었나)
+  - [계보 2. 숫자로 본 흐름: 원 논문 표에서 확인한 점수](#계보-2-숫자로-본-흐름-원-논문-표에서-확인한-점수)
+  - [계보 3. 이 과제에서 잰 실패와 후속 방법의 연결](#계보-3-이-과제에서-잰-실패와-후속-방법의-연결)
 - [참고 자료](#참고-자료)
 
 ## 결과 요약
@@ -205,7 +211,7 @@ codyssey_A4-1/
 │   ├── evaluate.py                 # 검색 품질 지표 (P@5, MRR@10)
 │   └── utils.py                    # 경로, 시드, Logger, 그림 설정
 ├── experiments/
-│   ├── run_all.py                  # exp1~9를 순서대로 실행
+│   ├── run_all.py                  # exp1~9, exp11을 순서대로 실행
 │   ├── exp1_preprocess.py          # → logs/01_preprocess.log
 │   ├── exp2_verify_tfidf.py        # → logs/02_verify_tfidf.log
 │   ├── exp3_search.py              # → logs/03_search.log
@@ -215,7 +221,8 @@ codyssey_A4-1/
 │   ├── exp7_bm25.py                # → logs/07_bm25.log, figures/bm25_grid.png
 │   ├── exp8_inverted_index.py      # → logs/08_inverted_index.log, figures/inverted_index_time.png
 │   ├── exp9_architecture.py        # → logs/09_architecture.log, figures/architecture.png, search_walkthrough.png, logreg_*.png
-│   └── exp10_framework_compare.py  # → logs/10_framework_compare.log (uv run --with rank-bm25 로 실행)
+│   ├── exp10_framework_compare.py  # → logs/10_framework_compare.log (uv run --with rank-bm25 로 실행)
+│   └── exp11_lineage.py            # → figures/text_lineage.png (계보 그림, 데이터 없이 몇 초)
 ├── logs/                           # 실행 로그 (README의 모든 숫자의 출처)
 ├── figures/                        # 그림
 ├── data/                           # 내려받은 원본과 토큰 캐시 (git 제외)
@@ -783,6 +790,8 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 | **문맥 임베딩 (BERT, Sentence-BERT)** | 같은 "사과"도 주변 단어에 따라 다른 벡터 | "사과 + 요구/자택" → 용서, "사과 + 한국산/재배" → 과일, "사과 + 아이폰" → 회사. **근본적인 해결** |
 | 하이브리드 검색 | BM25로 후보를 고르고 임베딩으로 재순위 | 키워드 정확도와 의미 이해를 함께 쓴다 |
 
+표의 방법들(LSA, Word2Vec, FastText, BERT, Sentence-BERT, 밀집 검색)이 어떤 순서로 나왔고 원 논문이 무엇을 주장했는지, 그 논문들의 벤치마크 점수는 [텍스트 검색과 분류의 계보](#텍스트-검색과-분류의-계보-이-과제의-방법은-어디쯤인가)에 원문 인용과 함께 정리했다.
+
 ### 3.4 문서가 100만 건이 되면
 
 **병목 1: 메모리 (밀집 행렬)**. 지금은 (N, V) 행렬을 칸이 다 있는 NumPy 배열로 만든다. 4,900 × 9,623 × 8바이트 = 377MB다. 100만 건이면 어휘가 수십만으로 늘어나는데, V = 10만만 잡아도 10⁶ × 10⁵ × 8바이트 = **800GB**다. 그런데 0이 아닌 칸은 문서당 7~8개뿐이다(이 데이터에서 0이 아닌 칸의 비율 0.077%). **희소 행렬(CSR)이나 역색인**으로 0이 아닌 칸만 저장하면 약 750만 칸, 수십~100MB 수준이다.
@@ -829,6 +838,8 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 5. **검색 엔진 구조**: Lucene/Elasticsearch의 역색인 압축, BM25, 샤딩.
 6. **랭킹 평가**: nDCG, 평가 세트 만들기, 통계 검정.
 
+3~4의 원 논문과 이 과제 한계와의 연결은 [계보 절](#계보-3-이-과제에서-잰-실패와-후속-방법의-연결)에 있다.
+
 ## 명세에서 확인할 점
 
 | 항목 | 명세 내용 | 이 저장소의 해석 |
@@ -857,6 +868,9 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 | 데이터 (YNAT) | `load_ynat` | Park 외 2021 (KLUE) | 확인 |
 | 형태소 분석 (Okt) | `tokenize_okt` | Park & Cho 2014 (KoNLPy) | 확인 |
 | 로지스틱 회귀 | `LogisticRegression` | Cox 1958 | 못 함 |
+| 선형 SVM (참고 모델) | `LinearSVC` (sklearn 안에서 LIBLINEAR) | Joachims 1998, Fan 외 2008 (LIBLINEAR) | 확인 |
+| MRR@10 | `evaluate.py` | Voorhees 1999 (TREC-8 QA) | 못 함 |
+| nDCG (3.5절 제안) | (구현 안 함) | Järvelin & Kekäläinen 2002 | 확인 |
 
 ### 원 논문에서: Luhn (1957, 1958), 단어 빈도와 중요도
 
@@ -958,9 +972,202 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 
 → 형태소 분석기를 바꿔 끼워도 `pos()`가 같은 모양(단어, 품사) 목록을 돌려준다. 이 저장소가 토크나이저를 `TOKENIZERS = {"okt": ..., "whitespace": ...}`에 두고 이름으로 바꿔 쓰게 한 것도 같은 생각이다([1.5](#15-모듈을-나눈-이유와-다른-데이터셋-적용)). 2014년 논문의 0.3.3판에는 꼬꼬마, 한나눔, MeCab-ko만 있고 Okt는 없다. Okt는 나중에 추가된 Open Korean Text의 래퍼다(설치한 KoNLPy의 `Okt` 설명 기준, 이전 이름 `Twitter`). 결론(p.136)은 사용자 사전을 추가하는 모듈을 앞으로의 과제로 꼽았다. 이 저장소가 Okt 오분석("삼/성+전자")을 `USER_SPLIT`으로 손으로 고친 것이 그 빈자리다.
 
+### 원 논문에서: Joachims (1998)와 Fan 외 (2008), 선형 SVM
+
+**T. Joachims, "Text Categorization with Support Vector Machines: Learning with Many Relevant Features," ECML 1998 (LNCS 1398).** (확인한 사본: [저자(Cornell) 사본](https://cs.cornell.edu/~tj/publications/joachims_98a.pdf). 쪽은 PDF 쪽)
+
+> "Most text categorization problems are linearly separable" (PDF p.4, 4절)
+
+→ 단어마다 칸이 하나인 벡터는 칸 수(이 저장소는 8,528개)가 문서 수(Train 3,920건)보다 많아서, 주제 사이에 **직선(평면) 하나**로 경계를 긋기 쉽다. 같은 쪽에서 문서 벡터는 0이 아닌 칸이 몇 개뿐(sparse)이라고 적었다. 이 저장소가 7개 주제를 선형 모델(로지스틱 회귀, 선형 SVM)로 나눈 근거와 같다. Reuters 실험에서 SVM이 나이브 베이즈·Rocchio·k-NN보다 높았다(숫자는 [계보 절의 표](#계보-2-숫자로-본-흐름-원-논문-표에서-확인한-점수)).
+
+**R.-E. Fan, K.-W. Chang, C.-J. Hsieh, X.-R. Wang, C.-J. Lin, "LIBLINEAR: A Library for Large Linear Classification," Journal of Machine Learning Research, 9, pp. 1871–1874, 2008.** (확인한 사본: [JMLR](https://www.jmlr.org/papers/volume9/fan08a/fan08a.pdf))
+
+> "It supports logistic regression and linear support vector machines." (p.1871, 초록)
+
+→ sklearn의 `LinearSVC`는 이 라이브러리를 쓴다(설치한 scikit-learn 1.9.1의 `LinearSVC` 설명: "implemented in terms of liblinear rather than libsvm"). 같은 쪽에서 60만 건이 넘는 텍스트 분류(rcv1)를 몇 초 만에 학습한다고 적었다. 0이 많은 텍스트 행렬에서는 선형 모델이 빠르고 충분히 좋다는 것이 2000년대 텍스트 분류의 기본선이었다. 이 저장소에서도 선형 SVM 0.7755와 로지스틱 회귀 0.7765가 980건 중 1건 차이였다([2.4](#24-분류-성능과-혼동-행렬)).
+
+### 원 논문에서: Järvelin & Kekäläinen (2002), nDCG
+
+**K. Järvelin, J. Kekäläinen, "Cumulated Gain-Based Evaluation of IR Techniques," ACM Transactions on Information Systems, 20(4), pp. 422–446, 2002.** (확인한 사본: [Masaryk University 강의 자료](https://www.fi.muni.cz/~xkohout7/Research/clanky_cizi/evaluation/p422-jarvelin.pdf))
+
+> "highly relevant documents should be identified and ranked first for presentation" (p.422, 초록)
+
+→ 관련도를 "맞다/틀리다" 두 단계가 아니라 여러 단계로 매기고, 아래 순위일수록 점수를 깎는(discount) 지표를 제안했다. 이것이 nDCG다. 이 저장소의 P@5, MRR@10은 "같은 카테고리면 관련"이라는 두 단계 판정이라, "손흥민 골" 질의에 손흥민 기사와 아무 스포츠 기사를 똑같이 친다. [3.5](#35-다시-만든다면-개선점과-검색-품질-측정)에서 사람이 0/1/2로 매긴 평가 세트와 nDCG@10을 제안한 이유다.
+
 ### 원문을 확인하지 못한 논문
 
 - D. R. Cox, "The Regression Analysis of Binary Sequences," Journal of the Royal Statistical Society, Series B, 20(2), pp. 215–242(토론 포함), 1958. — 결과가 0/1인 사건의 확률을 여러 변수의 가중합으로 설명하는 로지스틱 회귀의 고전으로 널리 인용된다. 0/1 두 가지를 7개 카테고리로 늘린 것이 이 저장소의 softmax 로지스틱 회귀다([1.6](#분류-한-번의-실제-계산-로지스틱-회귀)). 무료 원문을 찾지 못했다.
+- E. M. Voorhees, "The TREC-8 Question Answering Track Report," TREC-8 (NIST SP 500-246), 1999. — 첫 정답 순위의 역수를 질의마다 평균 내는 MRR을 평가 지표로 쓴 보고서로 널리 인용된다. NIST의 PDF를 받았지만 글자가 없는 스캔본이라 문장을 확인하지 못했다. 이 저장소의 MRR@10 정의는 [STUDY 14절](STUDY.md#14-검색-품질을-숫자로-재기)에 있다.
+- S. E. Robertson 외, "Okapi at TREC-3," TREC-3, 1994. — BM25 식이 처음 실린 TREC 보고서로 알려져 있다. NIST의 파일이 글자를 뽑을 수 없는 PostScript라 확인하지 못했다. 그래서 계보 그림에는 "1990년대"로만 적었다. BM25 자체의 인용은 위의 Robertson & Zaragoza (2009)를 썼다.
+- A. Z. Broder 외, "Efficient Query Evaluation using a Two-Level Retrieval Process," CIKM 2003. — [3.4](#34-문서가-100만-건이-되면)에 적은 WAND(점수 상한으로 가망 없는 문서 건너뛰기)의 원 논문으로 알려져 있다. 이번에 원문을 읽지 않았다.
+
+## 텍스트 검색과 분류의 계보: 이 과제의 방법은 어디쯤인가
+
+> **이 절에서 알 수 있는 것**: 이 과제가 쓰는 기술(TF-IDF, 코사인, BM25, 역색인, 로지스틱 회귀, 선형 SVM)이 약 60년의 연구 흐름에서 어디에 있는지, 그 뒤에 무엇이 바뀌었는지, 그리고 이 과제에서 잰 실패(동의어, 동음이의어, 처음 보는 단어, 어순)를 후속 방법들이 어떻게 풀려고 했는지.
+
+![텍스트 검색과 분류의 계보](figures/text_lineage.png)
+
+*그림: 가로축은 발표 연도(2000년 이후는 방법이 많아 1년을 2.5배 너비로 그림). 글상자가 겹치지 않게 가로 위치를 1~2년 옮긴 것이 있으니 정확한 연도는 상자 안 숫자를 본다. 빨간 테두리 + 굵은 글씨가 이 과제가 쓰는 기술이다. "불리언 검색 + 역색인" 상자는 그중 역색인만 쓴다. 실선 화살표는 앞 방법을 직접 고치거나 넓힌 관계, 점선은 문제의식이나 아이디어를 물려받은 관계이고, 대표적인 연결만 골랐다. 연도는 원문이나 원문 서지에서 확인한 것만 숫자로 적었다. BM25는 처음 실린 1994년 TREC 보고서를 확인하지 못해 "1990년대"로 적었고, Cox(1958)는 원문을 확인하지 못했다(\*). 그림은 `uv run python -m experiments.exp11_lineage`로 다시 만든다.*
+
+**이 과제는 1970~90년대에 서 있다.** 검색 쪽은 Luhn(1957)의 단어 빈도, Spärck Jones(1972)의 IDF, Salton 외(1975)의 벡터 공간과 코사인, Salton & Buckley(1988)의 TF 변형, 1990년대의 BM25, 그리고 역색인이다. 분류 쪽은 로지스틱 회귀와, 참고 모델로 쓴 선형 SVM(Joachims 1998, sklearn 안에서는 LIBLINEAR 2008)이다. 모두 "단어를 세어 칸에 넣는다(BoW)"는 같은 바탕 위에 있다. 각 방법의 원문 인용은 [관련 논문](#관련-논문)에 있으므로 여기서는 되풀이하지 않는다.
+
+### 계보 1. 갈래마다 무엇이 바뀌었나
+
+원문 PDF를 내려받아 텍스트를 뽑고 아래 인용문이 그대로 있는지 확인했다(띄어쓰기와 줄바꿈 하이픈만 정리). arXiv 논문의 쪽은 PDF 쪽이다.
+
+#### (1) 검색: 들어 있나? → 얼마나 비슷한가? → 얼마나 관련 있을 확률인가? → 숨은 주제 → 뜻을 담은 벡터
+
+1. **불리언 검색 (1990년대 초까지 상용 검색의 주류)**: 질의를 AND/OR/NOT 식으로 쓰고, 문서가 식을 만족하는지만 본다. 교과서는 이 모형이 "views each document as just a set of words"라고 적었다(Manning 외 2008, p.4, 1.1절). 순위가 없으니 "북한 AND 미사일"을 만족하는 문서가 1,000건이면 1,000건을 아무 순서로나 돌려준다. 같은 책은 이런 시스템이 1990년대 초까지 약 30년 동안 큰 상용 정보 서비스의 주된 검색 방법이었다고 적었다(p.14, 1.4절). 이 과제의 역색인([2.8](#28-보너스-3-역색인))은 이 시절의 자료구조를 그대로 쓰되, 목록을 합칠 때 "둘 다 있나(AND)" 대신 **점수를 더한다**.
+2. **벡터 공간 + TF-IDF (1970년대, 이 과제)**: "들어 있나"를 "얼마나 비슷한가"로 바꿨다. 문서와 질의를 단어 칸 벡터로 놓고 각도(코사인)로 순위를 매긴다. 결과가 순서 있는 목록이 되었고, 이 과제의 검색 결과 상위 5개가 이것이다.
+3. **확률 모형 BM25 (1990년대, 이 과제의 보너스 2)**: "이 문서가 관련 있을 확률"에서 출발해 TF 포화와 길이 보정을 넣었다. Robertson & Zaragoza(2009)는 이 틀이 1970~80년대 연구에 뿌리를 둔다고 적었다. 이 과제에서는 짧은 제목이라 TF-IDF보다 P@5가 0.006 높았을 뿐이다([2.7](#27-보너스-2-bm25)).
+4. **숨은 주제: LSA (1990) → LDA (2003)**: 문서-단어 행렬을 SVD로 약 100개의 "숨은 축"으로 줄여, 철자가 달라도 같은 문서에 함께 나오는 단어를 가까이 놓는다.
+
+   **S. Deerwester, S. T. Dumais, G. W. Furnas, T. K. Landauer, R. Harshman, "Indexing by Latent Semantic Analysis," Journal of the American Society for Information Science, 41(6), pp. 391–407, 1990** (확인한 사본: [CMU 강의 자료](https://www.stat.cmu.edu/~cshalizi/350/2008/readings/Deerwester-et-al.pdf))
+
+   > "While the LSI method deals nicely with the synonymy problem, it offers only a partial solution to the polysemy problem." (p.404)
+
+   → 같은 쪽에서 실패 이유를 "every term is represented as just one point in the space"라고 적었다. 이 과제의 "휴대폰" vs "스마트폰"(코사인 0.000)은 LSA가 겨냥한 동의어 문제이고, "사과"(과일 1위, 용서 2~5위)는 LSA로도 반만 풀리는 동음이의어 문제다([3.2](#32-bow-한계-분석), [3.3](#33-사과-검색-문제와-해결-방향)).
+
+   **D. M. Blei, A. Y. Ng, M. I. Jordan, "Latent Dirichlet Allocation," Journal of Machine Learning Research, 3, pp. 993–1022, 2003** (확인한 사본: [JMLR](https://www.jmlr.org/papers/volume3/blei03a/blei03a.pdf))
+
+   > "the approach also provides a relatively small amount of reduction in description length and reveals little in the way of inter- or intra-document statistical structure" (p.994, tf-idf에 대해)
+
+   → TF-IDF 벡터는 "어떤 주제들이 섞인 문서인가"를 말해 주지 않는다. LDA는 문서를 "주제 몇 개의 섞임", 주제를 "단어의 확률 분포"로 보는 생성 모형을 세웠다.
+5. **단어 벡터: word2vec (2013) → fastText (2016)**: 단어 하나를 수백 칸짜리 밀집 벡터로 바꾸고, 그 벡터를 큰 말뭉치에서 학습한다.
+
+   **T. Mikolov, K. Chen, G. Corrado, J. Dean, "Efficient Estimation of Word Representations in Vector Space," 2013, [arXiv:1301.3781](https://arxiv.org/abs/1301.3781)**
+
+   > "We propose two novel model architectures for computing continuous vector representations of words from very large data sets." (PDF p.1, 초록)
+
+   → 같은 논문은 앞선 연구를 인용해 vector("King") − vector("Man") + vector("Woman")이 "Queen"에 가장 가깝다는 예를 든다(PDF p.2). 비슷한 문맥에 나오는 "휴대폰"과 "스마트폰"은 가까운 벡터가 된다. 다만 단어 하나에 벡터 하나라 "사과"는 여전히 한 점이다.
+
+   **P. Bojanowski, E. Grave, A. Joulin, T. Mikolov, "Enriching Word Vectors with Subword Information," 2016, [arXiv:1607.04606](https://arxiv.org/abs/1607.04606)** (TACL 2017)
+
+   > "each word is represented as a bag of character n-grams" (PDF p.1, 초록)
+
+   → 같은 초록에서 이 방법으로 학습 데이터에 없던 단어의 벡터도 만들 수 있다고 적었다. 이 과제는 Test 토큰의 15.8%, 질의 토큰의 22.7%가 어휘 밖이라 버려졌다([2.5](#25-형태소-분석-vs-공백-토큰화)). 글자 조각이 겹치면 처음 보는 단어도 0이 되지 않는다.
+6. **문맥 임베딩: BERT (2018)**: 같은 단어라도 문장마다 다른 벡터를 준다.
+
+   **J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," 2018, [arXiv:1810.04805](https://arxiv.org/abs/1810.04805)** (NAACL 2019)
+
+   > "pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers" (PDF p.1, 초록)
+
+   → 왼쪽과 오른쪽 문맥을 모든 층에서 함께 본다. "사과 + 요구"와 "사과 + 재배"의 "사과"가 다른 벡터가 되는 이유이고, 단어 순서도 입력에 들어가므로 "고양이가 쥐를 잡았다"와 "쥐가 고양이를 잡았다"(이 과제의 코사인 1.000)를 구분할 재료가 생긴다.
+7. **밀집 검색: Sentence-BERT (2019), DPR (2020), ColBERT (2020)**: BERT를 검색에 쓰려면 속도 문제를 풀어야 했다.
+
+   **N. Reimers, I. Gurevych, "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks," EMNLP 2019, [arXiv:1908.10084](https://arxiv.org/abs/1908.10084)**
+
+   > "Finding the most similar pair in a collection of 10,000 sentences requires about 50 million inference computations (~65 hours) with BERT." (PDF p.1, 초록)
+
+   → BERT에 두 문장을 함께 넣으면 쌍마다 한 번씩 돌려야 한다. Sentence-BERT는 문장마다 벡터를 **미리 한 번** 만들어 두고 코사인으로 비교해 같은 일을 약 5초로 줄였다(PDF p.2). 문서 벡터를 미리 만들어 두고 질의 벡터와 코사인을 재는 구조는 이 과제의 TF-IDF 검색과 똑같다. 벡터의 칸이 "단어"에서 "학습된 뜻"으로 바뀌었을 뿐이다.
+
+   **V. Karpukhin 외, "Dense Passage Retrieval for Open-Domain Question Answering," EMNLP 2020, [arXiv:2004.04906](https://arxiv.org/abs/2004.04906)**
+
+   > "we show that retrieval can be practically implemented using dense representations alone" (PDF p.1, 초록)
+
+   → 같은 초록은 TF-IDF와 BM25를 당시 "de facto method"라고 불렀다. 질문 인코더와 문단 인코더 두 개를 학습해 벡터 내적으로 찾는다.
+
+   **O. Khattab, M. Zaharia, "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT," SIGIR 2020, [arXiv:2004.12832](https://arxiv.org/abs/2004.12832)**
+
+   > "ColBERT introduces a late interaction architecture that independently encodes the query and the document using BERT" (PDF p.1, 초록)
+
+   → 문서를 벡터 하나로 줄이지 않고 **토큰마다** 문맥 벡터를 남긴 뒤, 질의 토큰마다 가장 비슷한 문서 토큰을 찾아 점수를 더한다. "질의 단어마다 점수를 구해 더한다"는 BM25의 모양을 문맥 벡터로 다시 한 셈이다.
+
+#### (2) 분류: 확률 세기 → 선형 경계 → 신경망 → 사전학습 후 미세 조정
+
+1. **로지스틱 회귀 (Cox 1958, 원문 확인 못 함, 이 과제)**: 단어 칸마다 가중치를 곱해 더하고 softmax로 확률을 만든다([1.6](#분류-한-번의-실제-계산-로지스틱-회귀)).
+2. **나이브 베이즈 (1990년대)**: 주제마다 단어가 나올 확률을 세어 곱한다. 단어끼리 서로 상관이 없다고 가정한다.
+
+   **A. McCallum, K. Nigam, "A Comparison of Event Models for Naive Bayes Text Classification," AAAI-98 Workshop on Learning for Text Categorization, 1998** (확인한 사본: [Tufts 강의 자료](https://www.cs.tufts.edu/~nr/cs257/archive/andrew-mccallum/event-models.pdf))
+
+   > "on average across data sets, the multinomial provides a 27% reduction in error over the multi-variate Bernoulli" (PDF p.2)
+
+   → "단어가 있다/없다"만 보는 모형(Bernoulli)보다 "몇 번 나왔나"를 세는 모형(multinomial)이 어휘가 클 때 평균적으로 오류가 27% 적었다. 이 과제에서 binary TF(0.7755)와 raw TF(0.7765)가 1건 차이였던 것은 제목에서 같은 단어가 두 번 나오는 일이 드물어(0이 아닌 칸의 98.95%가 count = 1) 두 모형의 차이가 드러날 여지가 없기 때문이다([2.6](#26-보너스-1-tf-변형-비교)).
+3. **선형 SVM (Joachims 1998) → LIBLINEAR (2008)**: 텍스트 벡터는 칸이 많고 대부분 0이라 직선 하나로 잘 나뉜다는 관찰([관련 논문](#원-논문에서-joachims-1998와-fan-외-2008-선형-svm)). 2000년대 텍스트 분류의 강한 기본선이 되었고, 이 과제의 참고 모델이다.
+4. **CNN (Kim 2014)**: 사전학습 단어 벡터 위에 합성곱 신경망을 올린다.
+
+   **Y. Kim, "Convolutional Neural Networks for Sentence Classification," EMNLP 2014, [arXiv:1408.5882](https://arxiv.org/abs/1408.5882)**
+
+   > "a simple CNN with little hyperparameter tuning and static vectors achieves excellent results on multiple benchmarks" (PDF p.1, 초록)
+
+   → 필터가 연속한 단어 3, 4, 5개씩을 함께 본다(PDF p.3). BoW가 버린 "이웃한 단어의 순서"를 일부 되살리고, 단어 벡터 덕분에 비슷한 단어끼리 가중치를 나눠 쓴다.
+5. **사전학습 언어 모델의 미세 조정 (BERT 2018 → KLUE 2021)**: 큰 말뭉치로 미리 학습한 BERT 계열 모델에 분류용 층 하나를 얹고 전체를 조금 더 학습한다. KLUE는 YNAT를 이렇게 푸는 한국어 모델들(KLUE-BERT, KLUE-RoBERTa 등)의 점수를 함께 냈다(아래 표).
+
+### 계보 2. 숫자로 본 흐름: 원 논문 표에서 확인한 점수
+
+**값을 고른 방법**: 아래 숫자는 모두 해당 논문의 표에서 직접 확인했다(괄호 안이 출처). **이 과제의 숫자와 바로 비교하면 안 된다.** 데이터, 분할, 정답 기준이 모두 다르다. 표마다 아래에 무엇이 다른지 적었다.
+
+**(가) 분류: KLUE YNAT 점수** (Park 외 2021, 표 32, p.55. test 세트, macro F1 × 100. 원 논문은 dev 세트 점수를 부록 A에 따로 실었다)
+
+| 모델 | 종류 | YNAT macro F1 |
+|---|---|---|
+| **이 과제: TF-IDF + 로지스틱 회귀** | BoW + 선형 모델 | **77.70** (다른 데이터, 아래 설명) |
+| mBERT (base) | 다국어 사전학습 | 81.55 |
+| XLM-R (base) | 다국어 사전학습 | 83.52 |
+| KR-BERT (base) | 한국어 사전학습 | 84.58 |
+| KoELECTRA (base) | 한국어 사전학습 | 84.59 |
+| KLUE-RoBERTa (small) | 한국어 사전학습 | 84.98 |
+| KLUE-RoBERTa (base) | 한국어 사전학습 | 85.07 |
+| KLUE-RoBERTa (large) | 한국어 사전학습 | 85.69 |
+| KLUE-BERT (base) | 한국어 사전학습 | 85.73 |
+| XLM-R (large) | 다국어 사전학습 | **86.06** |
+
+**무엇이 다른가**: KLUE 모델은 train 45,678건으로 학습하고 2020년 이후 기사와 train에 없던 단어를 일부러 넣은 test 9,107건으로 평가했다(p.14, 표 3). test의 주제 비율도 고르지 않다(사회 3,701건, IT과학 554건). 이 과제는 train에서 카테고리마다 700건만 뽑아 3,920건으로 학습하고, 같은 train에서 나눈 980건(카테고리마다 140건)으로 평가했다. 그러니 "7~8점 차이"라고 읽으면 안 되고, "사전학습 모델도 85점 근처에서 멈춘다"를 보는 표다. 원 논문에서 라벨러 세 명이 모두 같은 주제를 고른 제목은 60.5%뿐이었다(p.14). 이 과제에서 label이 언론사 분류와 다른 문서의 오분류율이 54.3%였던 것([3.1](#31-오분류-원인-분석))과 같은 벽이 큰 모델에도 있다는 뜻으로 보인다.
+
+**(나) 분류: 2세대(통계 학습) 방법끼리** (Joachims 1998, 그림 2, PDF p.5. Reuters 뉴스, 정밀도-재현율 균형점의 micro 평균)
+
+| 방법 | Reuters micro 평균 |
+|---|---|
+| 나이브 베이즈 | 72.0 |
+| C4.5 (결정 트리) | 79.4 |
+| Rocchio (TF-IDF 중심 벡터) | 79.9 |
+| k-NN | 82.3 |
+| **선형 SVM** (다항식 차수 1) | **84.2** |
+| SVM (다항식 커널, 차수를 자동 선택) | 86.0 |
+| SVM (RBF 커널, 폭을 자동 선택) | 86.4 |
+
+**무엇이 다른가**: 영어 뉴스 본문, 여러 주제가 동시에 붙을 수 있는 문제, 지표도 다르다. 이 과제에서는 선형 SVM(0.7755)과 로지스틱 회귀(0.7765)가 거의 같았다. 둘 다 같은 "가중합 + 직선 경계" 모델이고, 차이는 학습할 때 쓰는 손실 함수뿐이다.
+
+**(다) 검색: BM25 vs 밀집 검색** (Karpukhin 외 2020, 표 2, PDF p.5. 상위 20개 문단 안에 정답이 든 질문의 비율 %)
+
+| 방법 | Natural Questions | SQuAD |
+|---|---|---|
+| BM25 | 59.1 | **68.8** |
+| DPR (밀집 검색) | **78.4** | 63.2 |
+| BM25 + DPR | 76.6 | 71.5 |
+
+> "there is a high lexical overlap between passages and questions, which gives BM25 a clear advantage" (Karpukhin 외 2020, PDF p.5, SQuAD에 대해)
+
+→ 밀집 검색이 항상 이기지는 않는다. SQuAD는 사람이 문단을 보고 질문을 써서 질문과 문단의 단어가 많이 겹친다. 단어가 겹치면 BM25가 강하고, 겹치지 않으면(동의어, 다른 표현) 밀집 검색이 강하다. 그래서 둘을 섞는 하이브리드가 자주 쓰인다([3.3](#33-사과-검색-문제와-해결-방향)의 표 마지막 줄).
+
+**(라) 검색: 정확도와 속도의 맞바꿈** (Khattab & Zaharia 2020, 표 1·2, PDF p.7. MS MARCO dev, MRR@10 × 100. 재순위 지연 시간은 GPU 기준)
+
+| 방법 | MRR@10 | 지연 시간 (ms) |
+|---|---|---|
+| BM25 (공식) | 16.7 | |
+| BM25 (Anserini) | 18.7 | 62 (전체 검색) |
+| BERT-large 재순위 (BM25 상위 1,000개) | 36.5 | 32,900 (재순위만) |
+| ColBERT 재순위 (BM25 상위 1,000개) | 34.9 | 61 (재순위만) |
+| ColBERT 전체 검색 (880만 문단) | 36.0 | 458 |
+
+**무엇이 다른가**: 이 과제의 MRR@10 0.713(× 100이면 71.3)은 "같은 카테고리면 정답"이라 질의마다 정답 문서가 700개다. MS MARCO는 질의마다 사람이 고른 정답 문단이 보통 하나라 훨씬 어렵다. 숫자 크기는 비교할 수 없고, **BERT로 문서마다 다시 읽으면 BM25보다 2배 정확하지만 수백 배 느리다**는 점을 보는 표다. 이 과제의 역색인은 N = 8,000에서 질의 하나에 0.141ms였다([2.8](#28-보너스-3-역색인), CPU 1코어).
+
+### 계보 3. 이 과제에서 잰 실패와 후속 방법의 연결
+
+| 이 과제에서 잰 것 | BoW/TF-IDF가 가정한 것 | 후속 방법이 바꾼 것 | 해당 갈래 |
+|---|---|---|---|
+| "휴대폰 신제품 공개" vs "스마트폰 새 모델 발표" 코사인 **0.000**, '휴대폰' 검색 5건 vs '스마트폰' 42건([3.2](#32-bow-한계-분석)) | 철자가 다르면 다른 칸 | 함께 나오는 단어로 축을 줄이거나(LSA), 문맥으로 단어 벡터를 학습(word2vec)해 비슷한 뜻을 가까이 | LSA, word2vec, DPR |
+| "사과" 검색 1위 과일, 2~5위 용서. "배가 고프다" vs "배를 타다" 코사인 **0.722**([3.2](#32-bow-한계-분석), [3.3](#33-사과-검색-문제와-해결-방향)) | 철자 하나 = 뜻 하나 | LSA와 word2vec은 여전히 단어당 한 점(LSA 원문도 "partial solution"이라 적음). 문장마다 다른 벡터를 주는 BERT에서 처음으로 근본적인 해결 | BERT, Sentence-BERT, ColBERT |
+| 처음 보는 단어: Test 토큰 **15.8%**, 질의 토큰 **22.7%**가 버려짐. 자신 있게 틀린 10건 중 **8건**에 OOV([2.5](#25-형태소-분석-vs-공백-토큰화), [3.1](#31-오분류-원인-분석)) | 어휘는 Train에서 정해지고 고정 | 글자 n-gram(fastText)이나 subword 토큰으로 처음 보는 단어도 조각으로 표현 | fastText, BERT 계열 |
+| "고양이가 쥐를 잡았다" vs "쥐가 고양이를 잡았다" 코사인 **1.000**([3.2](#32-bow-한계-분석)) | 단어 순서는 버려도 된다 | CNN은 이웃한 3~5개 단어를 함께 보고, BERT는 위치까지 입력에 넣어 문장 전체를 본다 | Kim CNN, BERT |
+| BM25가 TF-IDF보다 P@5 **+0.006**뿐([2.7](#27-보너스-2-bm25)) | (BM25의 TF 포화·길이 보정이 할 일이 있다) | 짧은 제목에서는 단어 가중치를 다듬는 것보다 "뜻"을 담는 표현을 바꾸는 쪽이 더 큰 변화. 다만 단어가 겹치는 질의에서는 BM25가 여전히 강하다(표 다) | DPR, 하이브리드 |
+| label ≠ 언론사 분류인 문서의 오분류율 **54.3%**([3.1](#31-오분류-원인-분석)) | 정답 라벨이 분명하다 | 바뀌지 않는다. 사전학습 모델도 YNAT에서 macro F1 약 86에 멈추고, 라벨러 셋이 모두 일치한 제목은 60.5%(표 가) | (모델로는 못 푸는 문제) |
+
+**정직한 한계**
+
+- **이 저장소에서 LSA, word2vec, BERT, DPR을 돌려 보지는 않았다.** 위 표의 논문 숫자는 각 논문의 데이터에서 나온 것이고, 이 과제의 4,900건에서 얼마나 나아질지는 직접 재 봐야 안다. 다음 과제(A4-2)에서 이어서 확인할 내용이다([3.6](#36-후속-학습-방향)).
+- **후속 방법은 공짜가 아니다.** 표 (라)에서 BERT-large 재순위는 질의 하나에 GPU로 약 33초였다. 이 과제의 TF-IDF는 학습이 필요 없고, 가중치를 단어 단위로 읽을 수 있으며(1.6절), CPU에서 1ms 안에 끝난다. 그래서 실제 검색 시스템에서는 지금도 BM25가 1차 후보를 고르고 신경망은 그 뒤에서 재순위를 맡는 구성이 많다(표 라의 재순위 행들이 그 구성이다).
+- **연도와 관계는 대표적인 것만 그렸다.** 그림의 화살표는 이 과제의 이야기에 필요한 연결만 고른 것이다. 원문을 확인하지 못한 것(Cox 1958, BM25가 처음 실린 1994년 TREC 보고서, 불리언 검색의 시작 시점)은 [원문을 확인하지 못한 논문](#원문을-확인하지-못한-논문)에 적었다.
 
 ## 참고 자료
 
@@ -970,5 +1177,6 @@ Test 980건 중 219건을 틀렸다. 모델이 **가장 자신 있게 틀린** 1
 - scikit-learn `TfidfVectorizer` 문서: https://scikit-learn.org/stable/modules/feature_extraction.html#tfidf-term-weighting
 - Robertson, S. & Zaragoza, H. (2009). *The Probabilistic Relevance Framework: BM25 and Beyond*.
 - Manning, C. D., Raghavan, P., & Schütze, H. (2008). *Introduction to Information Retrieval*. 1장(역색인), 6장(TF-IDF, 코사인), 8장(검색 평가)
-- 원전 논문 목록과 발췌: [관련 논문](#관련-논문) (Luhn 1957·1958, Spärck Jones 1972, Salton·Wong·Yang 1975, Salton·Buckley 1988, Robertson·Zaragoza 2009, KLUE 2021, KoNLPy 2014, Cox 1958)
-- 논문 사본: [Luhn 1957](https://linguist289.stanford.edu/luhn57.pdf), [Luhn 1958](https://courses.ischool.berkeley.edu/i256/f06/papers/luhn58.pdf), [Spärck Jones 1972](https://www.staff.city.ac.uk/~sb317/idfpapers/ksj_orig.pdf), [Salton·Wong·Yang 1975](https://wiki.eecs.yorku.ca/course_archive/2010-11/F/6390/_media/p613-salton.pdf), [Salton·Buckley 1988](https://www.marilia.unesp.br/Home/Instituicao/Docentes/EdbertoFerneda/MRI%2004%20-%20Salton,%20G;%20Buckley,%20C%20-%201988.pdf), [Robertson·Zaragoza 2009](https://staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf), [KLUE (arXiv)](https://arxiv.org/abs/2105.09680), [KoNLPy 2014](https://www.koreascience.kr/article/CFKO201408355727285.pdf), [IR 교과서 온라인판](https://nlp.stanford.edu/IR-book/)
+- 원전 논문 목록과 발췌: [관련 논문](#관련-논문) (Luhn 1957·1958, Spärck Jones 1972, Salton·Wong·Yang 1975, Salton·Buckley 1988, Robertson·Zaragoza 2009, KLUE 2021, KoNLPy 2014, Joachims 1998, LIBLINEAR 2008, Järvelin·Kekäläinen 2002, Cox 1958)
+- 계보 절의 논문: [텍스트 검색과 분류의 계보](#텍스트-검색과-분류의-계보-이-과제의-방법은-어디쯤인가) ([LSA 1990](https://www.stat.cmu.edu/~cshalizi/350/2008/readings/Deerwester-et-al.pdf), [LDA 2003](https://www.jmlr.org/papers/volume3/blei03a/blei03a.pdf), [word2vec](https://arxiv.org/abs/1301.3781), [fastText](https://arxiv.org/abs/1607.04606), [BERT](https://arxiv.org/abs/1810.04805), [Sentence-BERT](https://arxiv.org/abs/1908.10084), [DPR](https://arxiv.org/abs/2004.04906), [ColBERT](https://arxiv.org/abs/2004.12832), [나이브 베이즈 McCallum·Nigam 1998](https://www.cs.tufts.edu/~nr/cs257/archive/andrew-mccallum/event-models.pdf), [Kim 2014](https://arxiv.org/abs/1408.5882))
+- 논문 사본: [Luhn 1957](https://linguist289.stanford.edu/luhn57.pdf), [Luhn 1958](https://courses.ischool.berkeley.edu/i256/f06/papers/luhn58.pdf), [Spärck Jones 1972](https://www.staff.city.ac.uk/~sb317/idfpapers/ksj_orig.pdf), [Salton·Wong·Yang 1975](https://wiki.eecs.yorku.ca/course_archive/2010-11/F/6390/_media/p613-salton.pdf), [Salton·Buckley 1988](https://www.marilia.unesp.br/Home/Instituicao/Docentes/EdbertoFerneda/MRI%2004%20-%20Salton,%20G;%20Buckley,%20C%20-%201988.pdf), [Robertson·Zaragoza 2009](https://staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf), [KLUE (arXiv)](https://arxiv.org/abs/2105.09680), [KoNLPy 2014](https://www.koreascience.kr/article/CFKO201408355727285.pdf), [Joachims 1998](https://cs.cornell.edu/~tj/publications/joachims_98a.pdf), [LIBLINEAR 2008](https://www.jmlr.org/papers/volume9/fan08a/fan08a.pdf), [Järvelin·Kekäläinen 2002](https://www.fi.muni.cz/~xkohout7/Research/clanky_cizi/evaluation/p422-jarvelin.pdf), [IR 교과서 온라인판](https://nlp.stanford.edu/IR-book/)
