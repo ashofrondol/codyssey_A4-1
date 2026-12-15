@@ -290,9 +290,15 @@ codyssey_A4-1/
 
 $$\text{tf}(t,d) = \text{문서 } d \text{에서 단어 } t \text{가 나온 횟수}$$
 
-$$\text{idf}(t) = \ln\frac{1+N}{1+\text{df}(t)} + 1 \quad (\text{smooth\_idf=True}), \qquad \text{idf}(t) = \ln\frac{N}{\text{df}(t)} + 1 \quad (\text{smooth\_idf=False})$$
+`smooth_idf=True`(기본, sklearn과 같음)일 때:
 
-$$\text{tfidf}(t,d) = \text{tf}(t,d) \times \text{idf}(t), \qquad x_d \leftarrow \frac{x_d}{\|x_d\|_2}$$
+$$\text{idf}(t) = \ln\frac{1+N}{1+\text{df}(t)} + 1$$
+
+`smooth_idf=False`일 때:
+
+$$\text{idf}(t) = \ln\frac{N}{\text{df}(t)} + 1$$
+
+$$\text{tfidf}(t,d) = \text{tf}(t,d) \times \text{idf}(t), \qquad x_d \leftarrow \frac{x_d}{\lVert x_d \rVert_2}$$
 
 N은 전체 문서 수, df(t)는 단어 t가 나온 문서 수다.
 

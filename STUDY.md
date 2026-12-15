@@ -346,7 +346,7 @@ $$\text{tfidf}(t, d) = \text{tf}(t, d) \times \text{idf}(t)$$
 
 벡터의 **길이(L2 노름)** 는 피타고라스 정리를 늘린 것이다.
 
-$$\|x\| = \sqrt{x_1^2 + x_2^2 + \cdots + x_V^2}$$
+$$\lVert x \rVert = \sqrt{x_1^2 + x_2^2 + \cdots + x_V^2}$$
 
 문서0의 TF-IDF 벡터 (0, 1.2877, 3.3863, 0, 1.2877, 0)의 길이는
 
@@ -371,7 +371,7 @@ $$a \cdot b = a_1 b_1 + a_2 b_2 + \cdots$$
 
 **코사인 유사도**: 내적을 두 벡터의 길이로 나눈 값. 두 화살표 사이 각도의 코사인이다.
 
-$$\cos(q, d) = \frac{q \cdot d}{\|q\| \times \|d\|}$$
+$$\cos(q, d) = \frac{q \cdot d}{\lVert q \rVert \times \lVert d \rVert}$$
 
 - 1: 방향이 완전히 같다 (같은 단어를 같은 비율로 씀)
 - 0: 직각, 겹치는 단어가 하나도 없음
