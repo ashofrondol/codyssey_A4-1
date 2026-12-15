@@ -1,6 +1,6 @@
 """모든 실험을 순서대로 실행한다: uv run python -m experiments.run_all
 
-결과: logs/01~09_*.log, figures/*.png (exp11은 계보 그림 figures/text_lineage.png만 그린다). (exp10 라이브러리 비교는 README 2.9절의 명령으로 따로 실행) 전체 약 8~11분 (컴퓨터에 따라 다르고, Okt 토큰화 캐시가 있으면 조금 빠르다).
+결과: logs/01~09_*.log, logs/12_distance_compare.log, figures/*.png (exp11은 계보 그림 figures/text_lineage.png만 그린다). (exp10 라이브러리 비교는 README 2.9절의 명령으로 따로 실행) 전체 약 8~11분 (컴퓨터에 따라 다르고, Okt 토큰화 캐시가 있으면 조금 빠르다).
 """
 
 import importlib
@@ -17,6 +17,7 @@ STEPS = [
     "exp8_inverted_index",
     "exp9_architecture",
     "exp11_lineage",
+    "exp12_distance_compare",
 ]
 
 if __name__ == "__main__":
