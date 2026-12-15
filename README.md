@@ -2,7 +2,7 @@
 
 > 분야: AI/SW 심화 · 자연어 처리 · 학습시간: 70시간 · 필수
 >
-> 과제 명세 원문: [docs/A4-1.pdf](docs/A4-1.pdf) · 개념 공부 노트: [STUDY.md](STUDY.md)
+> 과제 명세 원문: [docs/A4-1.pdf](docs/A4-1.pdf) · 개념 공부 노트: [STUDY.md](STUDY.md) · 발표 슬라이드: [docs/presentation.html](docs/presentation.html)
 >
 > 자연어 처리가 처음이면 [STUDY 0절](STUDY.md#0-자연어-처리란-큰-그림부터)부터 읽는다. 자연어 처리가 무엇인지, 이 과제의 방법(단어 세기, TF-IDF)이 어디서 시작됐고 왜 지금 배우는지, 뒤에 어떤 방법이 나왔는지를 실제 계산 예시와 함께 정리했다.
 
@@ -261,6 +261,7 @@ codyssey_A4-1/
 ├── figures/                        # 그림
 ├── data/                           # 내려받은 원본과 토큰 캐시 (git 제외)
 ├── docs/A4-1.pdf                   # 과제 명세
+├── docs/presentation.html          # 발표 슬라이드 (브라우저로 열기, ← → 이동, N 발표자 노트)
 ├── STUDY.md                        # 개념 공부 노트
 ├── pyproject.toml, uv.lock         # uv 환경
 └── requirements.txt                # pip용 (uv export)
